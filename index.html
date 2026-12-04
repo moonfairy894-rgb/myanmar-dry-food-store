@@ -1822,31 +1822,9 @@
   </div>
 </div>
 
-<!-- ပစ္စည်းပြန်ပို့ ဘောင်ချာ (Return Voucher) ထုတ်ရန် Form -->
-<div style="border:1px solid #ddd; border-radius:10px; padding:14px; margin:16px 0; background:#fafafa;">
-  <h3 style="margin-top:0;">↩️ ပစ္စည်းပြန်ပို့ ဘောင်ချာ ထုတ်ရန် (Return Voucher)</h3>
-  <div style="display:grid; gap:8px;">
-    <input type="text" id="retOrderId" placeholder="မူလ Order ID (ဥပမာ - MDF-123456)" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
-    <input type="text" id="retCustomerName" placeholder="ဝယ်သူအမည်" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
-    <input type="text" id="retPhone" placeholder="ဖုန်းနံပါတ်" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
-    <input type="text" id="retItems" placeholder="ပြန်ပို့သည့် ပစ္စည်းနှင့် အရေအတွက်" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
-    <input type="number" id="retRefund" placeholder="ပြန်အမ်းငွေ (JPY / ယန်း)" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
-    <input type="text" id="retReason" placeholder="ပြန်ပို့ရသည့် အကြောင်းအရင်း" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
-    <button type="button" onclick="submitReturnVoucher()" style="padding:10px; background:#d63031; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:700;">🧾 Return ဘောင်ချာထုတ်ပြီး Sheet ထဲ သိမ်းမည်</button>
-  </div>
-</div>
-
-<!-- နှစ်ချုပ် အကျဉ်းချုပ် (Yearly Summary) ကြည့်ရန် Section -->
-<div style="border:1px solid #ddd; border-radius:10px; padding:14px; margin:16px 0; background:#f4f9f6;">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-    <h3 style="margin:0;">📊 နှစ်ချုပ် အကျဉ်းချုပ် (Yearly Summary)</h3>
-    <button type="button" onclick="loadYearlySummary()" style="padding:7px 12px; background:#1b6b3a; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">🔄 နှစ်ချုပ် ဆွဲကြည့်မည်</button>
-  </div>
-  <div id="mdfYearlySummaryBox" style="margin-top:10px; font-size:13.5px;">ခလုတ်နှိပ်၍ နှစ်ချုပ်စာရင်းကို ကြည့်ပါ။</div>
-</div>
 
 <script>
-  const MDF_SCRIPT_URL = "YOUR_DEPLOYED_WEB_APP_URL_HERE";
+ const MDF_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxv396puFg96w8Ikyy3sBhN-0lxOV0cAmoWni-USLucyfnRNJmbuUPt-9X7UBhSoX0Ldw/exec";
 
   // ၁။ အရောင်းဘောင်ချာ ပြသခြင်း
   function openSaleVoucher(order) {
