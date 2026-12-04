@@ -1006,8 +1006,8 @@
   </div>
 
   <script>
-    // နောက်မှ Google Sheet / Apps Script ချိတ်မည့် URL (လောလောဆယ် ဗလာထားပေးထားပါသည်)
-    const APPS_SCRIPT_URL = "";
+    
+   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxv396puFg96w8Ikyy3sBhN-0lxOV0cAmoWni-USLucyfnRNJmbuUPt-9X7UBhSoX0Ldw/exec"; // Google Sheet / Apps Script Web App URL
     const USER_STORAGE_KEY = "myanmar_dry_food_user_v1";
     const ORDERS_CACHE_KEY = "myanmar_dry_food_orders_v1";
     const FB_PROFILE_URL = "https://www.facebook.com/profile.php?id=100012414339937";
@@ -1811,5 +1811,157 @@
     try { updateCartBadge(); applySavedUserToUI(); } catch (e) {}
     syncProductsFromSheet(false);
   </script>
+  <!-- ဘောင်ချာ (အရောင်း / ပစ္စည်းပြန်ပို့) နှင့် PDF သိမ်းရန် Modal -->
+<div id="mdfVoucherModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; max-width:440px; width:100%; border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
+    <div id="mdfVoucherContent" style="font-family:sans-serif; color:#111; font-size:13px; line-height:1.5;"></div>
+    <div style="display:flex; gap:8px; margin-top:14px; justify-content:flex-end;">
+      <button type="button" onclick="saveVoucherAsPDF()" style="padding:8px 14px; background:#1b6b3a; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">📄 PDF နဲ့ သိမ်း / Print</button>
+      <button type="button" onclick="closeMdfVoucher()" style="padding:8px 14px; background:#eee; color:#222; border:none; border-radius:8px; cursor:pointer;">ပိတ်မည်</button>
+    </div>
+  </div>
+</div>
+
+<!-- ပစ္စည်းပြန်ပို့ ဘောင်ချာ (Return Voucher) ထုတ်ရန် Form -->
+<div style="border:1px solid #ddd; border-radius:10px; padding:14px; margin:16px 0; background:#fafafa;">
+  <h3 style="margin-top:0;">↩️ ပစ္စည်းပြန်ပို့ ဘောင်ချာ ထုတ်ရန် (Return Voucher)</h3>
+  <div style="display:grid; gap:8px;">
+    <input type="text" id="retOrderId" placeholder="မူလ Order ID (ဥပမာ - MDF-123456)" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <input type="text" id="retCustomerName" placeholder="ဝယ်သူအမည်" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <input type="text" id="retPhone" placeholder="ဖုန်းနံပါတ်" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <input type="text" id="retItems" placeholder="ပြန်ပို့သည့် ပစ္စည်းနှင့် အရေအတွက်" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <input type="number" id="retRefund" placeholder="ပြန်အမ်းငွေ (JPY / ယန်း)" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <input type="text" id="retReason" placeholder="ပြန်ပို့ရသည့် အကြောင်းအရင်း" style="padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <button type="button" onclick="submitReturnVoucher()" style="padding:10px; background:#d63031; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:700;">🧾 Return ဘောင်ချာထုတ်ပြီး Sheet ထဲ သိမ်းမည်</button>
+  </div>
+</div>
+
+<!-- နှစ်ချုပ် အကျဉ်းချုပ် (Yearly Summary) ကြည့်ရန် Section -->
+<div style="border:1px solid #ddd; border-radius:10px; padding:14px; margin:16px 0; background:#f4f9f6;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+    <h3 style="margin:0;">📊 နှစ်ချုပ် အကျဉ်းချုပ် (Yearly Summary)</h3>
+    <button type="button" onclick="loadYearlySummary()" style="padding:7px 12px; background:#1b6b3a; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">🔄 နှစ်ချုပ် ဆွဲကြည့်မည်</button>
+  </div>
+  <div id="mdfYearlySummaryBox" style="margin-top:10px; font-size:13.5px;">ခလုတ်နှိပ်၍ နှစ်ချုပ်စာရင်းကို ကြည့်ပါ။</div>
+</div>
+
+<script>
+  const MDF_SCRIPT_URL = "YOUR_DEPLOYED_WEB_APP_URL_HERE";
+
+  // ၁။ အရောင်းဘောင်ချာ ပြသခြင်း
+  function openSaleVoucher(order) {
+    const html = `
+      <div style="text-align:center; border-bottom:1px dashed #333; padding-bottom:8px; margin-bottom:10px;">
+        <div style="font-size:16px; font-weight:800;">Myanmar Dry Food Store</div>
+        <div>အရောင်းဘောင်ချာ (Order Voucher)</div>
+      </div>
+      <div><strong>Order ID:</strong> ${order.orderId}</div>
+      <div><strong>နေ့စွဲ:</strong> ${new Date().toLocaleString()}</div>
+      <div><strong>ဝယ်သူ:</strong> ${order.customerName} (${order.phone})</div>
+      <div><strong>လိပ်စာ:</strong> ${order.address}</div>
+      <div><strong>ငွေပေးချေမှု:</strong> ${order.paymentMethod}</div>
+      <hr style="border:none; border-top:1px dashed #333; margin:8px 0;" />
+      <div><strong>ပစ္စည်းများ:</strong><br/>${order.items}</div>
+      <hr style="border:none; border-top:1px dashed #333; margin:8px 0;" />
+      <div style="display:flex; justify-content:space-between;"><span>ပစ္စည်းတန်ဖိုး:</span><span>¥${Number(order.subtotal || 0).toLocaleString()}</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>ပို့ဆောင်ခ:</span><span>¥${Number(order.shipping || 0).toLocaleString()}</span></div>
+      <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:800; margin-top:4px;"><span>စုစုပေါင်း:</span><span>¥${Number(order.total || 0).toLocaleString()}</span></div>
+    `;
+    document.getElementById("mdfVoucherContent").innerHTML = html;
+    document.getElementById("mdfVoucherModal").style.display = "flex";
+  }
+
+  // ၂။ ပစ္စည်းပြန်ပို့ ဘောင်ချာ ထုတ်ခြင်းနှင့် Google Sheet ထဲ ပို့ခြင်း
+  async function submitReturnVoucher() {
+    const retData = {
+      type: "return",
+      returnId: "RET-" + Date.now().toString().slice(-6),
+      originalOrderId: document.getElementById("retOrderId").value.trim(),
+      customerName: document.getElementById("retCustomerName").value.trim(),
+      phone: document.getElementById("retPhone").value.trim(),
+      returnedItems: document.getElementById("retItems").value.trim(),
+      refundAmount: Number(document.getElementById("retRefund").value || 0),
+      reason: document.getElementById("retReason").value.trim(),
+      status: "Returned"
+    };
+
+    if (!retData.returnedItems || retData.refundAmount <= 0) {
+      alert("ပြန်ပို့သည့် ပစ္စည်းနှင့် ပြန်အမ်းငွေ (JPY) ဖြည့်ပါ။");
+      return;
+    }
+
+    if (MDF_SCRIPT_URL && !MDF_SCRIPT_URL.includes("YOUR_DEPLOYED")) {
+      await fetch(MDF_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(retData)
+      });
+    }
+
+    const html = `
+      <div style="text-align:center; border-bottom:1px dashed #333; padding-bottom:8px; margin-bottom:10px;">
+        <div style="font-size:16px; font-weight:800; color:#d63031;">Myanmar Dry Food Store</div>
+        <div>ပစ္စည်းပြန်ပို့ ဘောင်ချာ (Return Voucher)</div>
+      </div>
+      <div><strong>Return ID:</strong> ${retData.returnId}</div>
+      <div><strong>မူလ Order ID:</strong> ${retData.originalOrderId || "-"}</div>
+      <div><strong>နေ့စွဲ:</strong> ${new Date().toLocaleString()}</div>
+      <div><strong>ဝယ်သူ:</strong> ${retData.customerName} (${retData.phone})</div>
+      <hr style="border:none; border-top:1px dashed #333; margin:8px 0;" />
+      <div><strong>ပြန်ပို့ပစ္စည်း:</strong> ${retData.returnedItems}</div>
+      <div><strong>အကြောင်းအရင်း:</strong> ${retData.reason || "-"}</div>
+      <hr style="border:none; border-top:1px dashed #333; margin:8px 0;" />
+      <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:800; color:#d63031;">
+        <span>ပြန်အမ်းငွေ:</span><span>¥${retData.refundAmount.toLocaleString()}</span>
+      </div>
+    `;
+    document.getElementById("mdfVoucherContent").innerHTML = html;
+    document.getElementById("mdfVoucherModal").style.display = "flex";
+  }
+
+  // ၃။ ဘောင်ချာကို PDF အဖြစ် သိမ်းခြင်း / Print ထုတ်ခြင်း
+  function saveVoucherAsPDF() {
+    const content = document.getElementById("mdfVoucherContent").innerHTML;
+    const win = window.open("", "_blank", "width=420,height=600");
+    win.document.write(`
+      <html><head><title>Voucher PDF</title>
+      <style>body{font-family:sans-serif; padding:20px; color:#111;} @media print{body{padding:0;}}</style>
+      </head><body>${content}<script>window.onload=function(){window.print();}<\/script></body></html>
+    `);
+    win.document.close();
+  }
+
+  function closeMdfVoucher() {
+    document.getElementById("mdfVoucherModal").style.display = "none";
+  }
+
+  // ၄။ နှစ်ချုပ် အကျဉ်းချုပ် (Yearly Summary) ကို Google Sheet မှ ဆွဲကြည့်ခြင်း
+  async function loadYearlySummary() {
+    const box = document.getElementById("mdfYearlySummaryBox");
+    if (!MDF_SCRIPT_URL || MDF_SCRIPT_URL.includes("YOUR_DEPLOYED")) {
+      box.innerHTML = "အရင်ဆုံး Apps Script Web App URL ကို ထည့်သွင်းပါ။";
+      return;
+    }
+    box.innerHTML = "နှစ်ချုပ် စာရင်းကို ဖတ်နေပါသည်...";
+    try {
+      const res = await fetch(MDF_SCRIPT_URL + "?action=summary");
+      const data = await res.json();
+      if (data.success && data.summary) {
+        const s = data.summary;
+        box.innerHTML = `
+          <div>• စုစုပေါင်း ရောင်းရငွေ: <strong>¥${Number(s.grossSales).toLocaleString()}</strong> (${s.orderCount} စောင်)</div>
+          <div>• စုစုပေါင်း ပို့ဆောင်ခ: <strong>¥${Number(s.totalShipping).toLocaleString()}</strong></div>
+          <div>• စုစုပေါင်း ပစ္စည်းပြန်အမ်းငွေ: <strong style="color:#d63031;">¥${Number(s.totalReturns).toLocaleString()}</strong> (${s.returnCount} စောင်)</div>
+          <div style="margin-top:6px; font-size:15px;">• အသားတင် ရောင်းရငွေ (Net): <strong style="color:#1b6b3a;">¥${Number(s.netSales).toLocaleString()}</strong></div>
+        `;
+      } else {
+        box.innerHTML = "ဒေတာ မတွေ့သေးပါ။";
+      }
+    } catch (e) {
+      box.innerHTML = "စာရင်းဆွဲရာတွင် ခဏအဆင်မပြေပါ — Google Sheet ထဲက <code>Yearly_Summary</code> Tab ကိုလည်း တိုက်ရိုက် ကြည့်နိုင်ပါတယ်။";
+    }
+  }
+</script>
 </body>
 </html>
