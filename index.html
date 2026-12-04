@@ -1941,5 +1941,60 @@
     }
   }
 </script>
+  <!-- ဘောင်ချာစစ်ထုတ်ရန် (Order ID ဖြင့် ရှာပြီး ဘောင်ချာပြန်ထုတ်ရန်) -->
+<div style="border:1px solid #ddd; border-radius:10px; padding:14px; margin:16px 0; background:#fffdf7;">
+  <h3 style="margin-top:0;">🔍 ဘောင်ချာစစ်ထုတ်ရန် (Lookup Voucher)</h3>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <input type="text" id="lookupOrderIdInput" placeholder="Order ID ရိုက်ထည့်ပါ (ဥပမာ - MDF-123456)" style="flex:1; min-width:200px; padding:8px; border:1px solid #ccc; border-radius:6px;" />
+    <button type="button" onclick="lookupVoucherByOrderId()" style="padding:8px 14px; background:#1b6b3a; color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">ဘောင်ချာရှာမည်</button>
+  </div>
+  <div id="lookupVoucherStatus" style="margin-top:8px; font-size:13px; color:#555;"></div>
+</div>
+
+<script>
+  async function lookupVoucherByOrderId() {
+    const orderId = document.getElementById("lookupOrderIdInput").value.trim();
+    const statusEl = document.getElementById("lookupVoucherStatus");
+    const scriptUrl = (typeof MDF_SCRIPT_URL !== "undefined" && MDF_SCRIPT_URL)
+      ? MDF_SCRIPT_URL
+      : ((typeof APPS_SCRIPT_URL !== "undefined") ? APPS_SCRIPT_URL : "");
+
+    if (!orderId) {
+      statusEl.textContent = "ကျေးဇူးပြု၍ Order ID ရိုက်ထည့်ပါ။";
+      return;
+    }
+    if (!scriptUrl) {
+      statusEl.textContent = "Apps Script Web App URL မရှိသေးပါ။";
+      return;
+    }
+
+    statusEl.textContent = "ဘောင်ချာ ရှာဖွေနေပါသည်...";
+    try {
+      const res = await fetch(`${scriptUrl}?orderId=${encodeURIComponent(orderId)}`);
+      const data = await res.json();
+      if (data.success && data.order) {
+        const o = data.order;
+        statusEl.textContent = "";
+        if (typeof openSaleVoucher === "function") {
+          openSaleVoucher({
+            orderId: o.Order_ID,
+            customerName: o.Customer_Name,
+            phone: o.Phone,
+            address: o.Address,
+            paymentMethod: o.Payment_Method,
+            items: o.Items,
+            subtotal: o.Subtotal_JPY,
+            shipping: o.Shipping_JPY,
+            total: o.Total_JPY
+          });
+        }
+      } else {
+        statusEl.textContent = data.message || "ထို Order ID ဖြင့် ဘောင်ချာ မတွေ့ပါ။";
+      }
+    } catch (err) {
+      statusEl.textContent = "ရှာဖွေရာတွင် ခဏအဆင်မပြေပါ။";
+    }
+  }
+</script>
 </body>
 </html>
