@@ -420,6 +420,18 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    .item-note {
+      font-size: 0.66rem;
+      color: var(--primary);
+      background: var(--primary-light);
+      border-radius: 6px;
+      padding: 3px 6px;
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     .price {
       margin-top: auto;
       padding-top: 4px;
@@ -983,8 +995,7 @@
   </div>
 
   <script>
-   
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxv396puFg96w8Ikyy3sBhN-0lxOV0cAmoWni-USLucyfnRNJmbuUPt-9X7UBhSoX0Ldw/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxv396puFg96w8Ikyy3sBhN-0lxOV0cAmoWni-USLucyfnRNJmbuUPt-9X7UBhSoX0Ldw/exec";
     const USER_STORAGE_KEY = "myanmar_dry_food_user_v1";
     const ORDERS_CACHE_KEY = "myanmar_dry_food_orders_v1";
     const FB_PROFILE_URL = "https://www.facebook.com/profile.php?id=100012414339937";
@@ -1006,9 +1017,22 @@
       { id: 12, itemCode: "item-12", file: "logo1.jpg", qty: 5, category: "မြန်မာမုန့်နှင့် စားစရာ", myName: "ထန်းလျက် အခဲ (အညာထန်းလျက်စစ်စစ်)", enName: "Traditional Myanmar Palm Jaggery", priceJPY: 650, description: "အစာကြေစေပြီး လက်ဖက်ရည်ကြမ်းနှင့် တွဲဖက်စားသုံးရန် အညာထန်းလျက်စစ်စစ် ဖြစ်ပါသည်။" }
     ];
 
+    // ပစ္စည်းအမည်နောက်မှ အညွှန်း (description / ကွင်းစကွင်းပိတ်စာသား) ကို ရေးထားမှသာ စစ်ထုတ်ယူခြင်း
+    function extractItemNote(p) {
+      const explicitDesc = String(p.description || p.note || "").trim();
+      if (explicitDesc) return explicitDesc;
+
+      const rawName = String(p.myName || "").trim();
+      const parenMatch = rawName.match(/\(([^()]+)\)\s*$/);
+      if (parenMatch && parenMatch[1]) {
+        return parenMatch[1].trim();
+      }
+      return "";
+    }
+
     function getProductDetails(p) {
       return {
-        desc: p.description || "မြန်မာပြည်မှ တိုက်ရိုက်မှာယူထားသော သန့်ရှင်းလတ်ဆတ်သည့် ကုန်ခြောက်ပစ္စည်း ဖြစ်ပါသည်။",
+        desc: extractItemNote(p),
         storage: "နေရောင်ခြည် တိုက်ရိုက်မထိတွေ့သော အေးမြခြောက်သွေ့သည့် နေရာ (သို့မဟုတ် ရေခဲသေတ္တာ) ထဲတွင် လေလုံအောင် ပိတ်သိမ်းထားပါ။",
         delivery: "ဂျပန်တစ်နိုင်ငံလုံး Yamato / Sagawa ဖြင့် အိမ်အရောက် ပို့ဆောင်ပေးပါသည်။"
       };
@@ -1270,10 +1294,12 @@
           prodCatNorm === activeCatNorm ||
           prodCatNorm.includes(activeCatNorm) ||
           activeCatNorm.includes(prodCatNorm);
+        const itemNote = extractItemNote(p).toLowerCase();
         const matchText = !q ||
           String(p.itemCode || "").toLowerCase().includes(q) ||
           String(p.myName || "").toLowerCase().includes(q) ||
           String(p.enName || "").toLowerCase().includes(q) ||
+          itemNote.includes(q) ||
           prodCatNorm.includes(q);
         return matchCat && matchText;
       });
@@ -1287,16 +1313,21 @@
       const itemsToShow = filtered.slice(0, visibleCount);
       gridEl.innerHTML = itemsToShow.map(p => {
         const outOfStock = Number(p.qty) <= 0;
+        const itemNote = extractItemNote(p);
+        const enNameStr = String(p.enName || "").trim();
+        const showEnName = enNameStr && enNameStr !== String(p.myName || "").trim();
+
         return `
           <article class="card ${outOfStock ? "out-of-stock" : ""}" data-id="${p.id}">
             <div class="thumb-wrap">
               <span class="qty-badge ${outOfStock ? "out" : ""}">${outOfStock ? "Out of Stock" : "ကျန် " + p.qty}</span>
-              <img src="${p.file}" alt="${p.enName}" loading="lazy" onerror="this.src='logo1.jpg'" />
+              <img src="${p.file}" alt="${p.enName || p.myName}" loading="lazy" onerror="this.src='logo1.jpg'" />
             </div>
             <div class="card-body">
               <span class="item-code">${p.itemCode} · ${p.category}</span>
               <div class="title-my">${p.myName}</div>
-              <div class="title-en">${p.enName}</div>
+              ${showEnName ? `<div class="title-en">${enNameStr}</div>` : ""}
+              ${itemNote ? `<div class="item-note">📝 ${itemNote}</div>` : ""}
               <div class="price">${formatPrice(p.priceJPY)}</div>
               <button type="button" class="add-btn" data-add="${p.id}" ${outOfStock ? "disabled" : ""}>
                 ${outOfStock ? "ပစ္စည်းပြတ် (Out of Stock)" : "+ ဈေးဝယ်ခြင်းထဲ ထည့်မယ်"}
@@ -1328,21 +1359,28 @@
       if (!p) return;
       const outOfStock = Number(p.qty) <= 0;
       const det = getProductDetails(p);
+      const enNameStr = String(p.enName || "").trim();
+      const showEnName = enNameStr && enNameStr !== String(p.myName || "").trim();
+
+      // အညွှန်း (det.desc) ရေးထားမှသာ အောက်ပါ Block ကို ပြသမည်၊ ဘာမှမရေးထားရင် ဖျောက်ထားမည်
+      const descBlockHTML = det.desc
+        ? `<div class="info-block">
+             <strong>🍲 ပစ္စည်းအကြောင်းနှင့် အညွှန်း</strong>
+             <div>${det.desc}</div>
+           </div>`
+        : "";
 
       productModalBody.innerHTML = `
-        <img class="modal-img" src="${p.file}" alt="${p.enName}" onerror="this.src='logo1.jpg'" onclick="window.open(this.src, '_blank')" title="ပုံကို ကြီးကြည့်ရန် နှိပ်ပါ" />
+        <img class="modal-img" src="${p.file}" alt="${p.enName || p.myName}" onerror="this.src='logo1.jpg'" onclick="window.open(this.src, '_blank')" title="ပုံကို ကြီးကြည့်ရန် နှိပ်ပါ" />
         <div class="item-code">${p.itemCode} · ${p.category} · ${outOfStock ? "ပစ္စည်းပြတ် (Out of Stock)" : "လက်ကျန် " + p.qty + " ခု"}</div>
         <h2 style="font-size:1.05rem;margin-top:2px;">${p.myName}</h2>
-        <div style="color:#5c4b45;font-size:0.86rem;">${p.enName}</div>
+        ${showEnName ? `<div style="color:#5c4b45;font-size:0.86rem;">${enNameStr}</div>` : ""}
         <div class="modal-price">${formatPrice(p.priceJPY)}</div>
         <button type="button" class="btn btn-primary" style="width:100%;margin-bottom:12px;" id="modalAddBtn" ${outOfStock ? "disabled" : ""}>
           ${outOfStock ? "ပစ္စည်းပြတ်နေပါသည် (Out of Stock)" : "🛒 ဈေးဝယ်ခြင်းထဲ ထည့်မယ်"}
         </button>
 
-        <div class="info-block">
-          <strong>🍲 ပစ္စည်းအကြောင်းနှင့် အရသာ</strong>
-          <div>${det.desc}</div>
-        </div>
+        ${descBlockHTML}
 
         <div class="info-block">
           <strong>❄️ သိမ်းဆည်းနည်း (Storage)</strong>
@@ -1632,7 +1670,6 @@
         const ord = data.order || fallbackOrderObj;
         finalizeOrderSuccessUI(ord, itemsPayload);
       } catch (err) {
-        // Apps Script Redirect ကြောင့် Response ဖတ်မရသော်လည်း no-cors ဖြင့် ဆက်ပို့ပြီး Receipt ထုတ်ပေးခြင်း
         try {
           await fetch(APPS_SCRIPT_URL, {
             method: "POST",
@@ -1709,7 +1746,7 @@
             myName: String(sp.myName || "").trim(),
             enName: String(sp.enName || "").trim(),
             priceJPY: Number(sp.priceJPY || sp.priceMMK || 0),
-            description: String(sp.description || "").trim()
+            description: String(sp.description || sp.note || "").trim()
           }));
           rebuildCategoriesFromProducts();
           renderDrawerCategories();
