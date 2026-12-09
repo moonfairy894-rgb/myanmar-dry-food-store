@@ -1001,8 +1001,13 @@
     const ORDERS_CACHE_KEY = "myanmar_dry_food_orders_v1";
     const FB_PROFILE_URL = "https://www.facebook.com/profile.php?id=100012414339937";
 
-    const SLIDE_IMAGES = ["logo1.jpg"];
-
+   const SLIDE_IMAGES = [
+  "slide1.jpg",
+  "slide2.jpg",
+  "slide3.jpg",
+  "slide4.jpg",
+  "slide5.jpg"
+];
     const INITIAL_PRODUCTS = [
   { id: 1, itemCode: "item-01", file: "item-01.jpg", qty: 8, category: "ငါး/ပုဇွန်ခြောက်", myName: "ငါးရံ့လုံး ၅၀ သား", enName: "Item 01", priceJPY: 800, description: "" },
   { id: 2, itemCode: "item-02", file: "item-02.jpg", qty: 13, category: "ငါး/ပုဇွန်ခြောက်", myName: "ငါးကွင်းရှပ် ၅၀သား", enName: "Item 02", priceJPY: 800, description: "" },
@@ -1085,13 +1090,6 @@
     }
 
     let PRODUCTS = INITIAL_PRODUCTS.map(p => ({ ...p }));
-    const SLIDE_IMAGES = [
-  "slide1.jpg",
-  "slide2.jpg",
-  "slide3.jpg",
-  "slide4.jpg",
-  "slide5.jpg"
-];
     const trackEl = document.getElementById("showcaseTrack");
     const dotsEl = document.getElementById("slideDots");
     const showcaseWrap = document.getElementById("showcaseWrap");
