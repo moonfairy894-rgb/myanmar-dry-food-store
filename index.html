@@ -815,9 +815,12 @@
       <div id="lookupReceiptResult"></div>
     </section>
 
-    <div class="category-bar">
+  <div class="category-bar">
       <div class="active-cat-label" id="activeCategoryLabel">အမျိုးအစား: အားလုံး</div>
-      <button type="button" class="reset-cat-btn" id="resetCategoryBtn">အားလုံး ပြန်ကြည့်မည်</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="reset-cat-btn" id="pageRefreshBtn">🔄 Refresh</button>
+        <button type="button" class="reset-cat-btn" id="resetCategoryBtn">အားလုံး ပြန်ကြည့်မည်</button>
+      </div>
     </div>
 
     <input class="search-input" id="searchInput" type="search" placeholder="ပစ္စည်းအမည် (မြန်မာ / English) သို့မဟုတ် Item Code (item-01) ရှာရန်..." />
@@ -829,7 +832,6 @@
         ပိုကြည့်ရန်...
       </button>
     </div>
-
    <footer class="site-footer" id="contactFooter">
       <div>
         <h3>📍 ဆက်သွယ်ရန်နှင့် ပို့ဆောင်ရေး ဝန်ဆောင်မှု</h3>
@@ -1888,6 +1890,17 @@
     try { rebuildCategoriesFromProducts(); renderDrawerCategories(); renderGrid(); } catch (e) {}
     try { updateCartBadge(); applySavedUserToUI(); } catch (e) {}
     syncProductsFromSheet(false);
+    const pageRefreshBtn = document.getElementById("pageRefreshBtn");
+    if (pageRefreshBtn) {
+      pageRefreshBtn.addEventListener("click", async () => {
+        pageRefreshBtn.disabled = true;
+        pageRefreshBtn.textContent = "⏳ Refresh...";
+        try {
+          await syncProductsFromSheet(false);
+        } catch (e) {}
+        window.location.reload();
+      });
+    }
   </script>
 </body>
 </html>
